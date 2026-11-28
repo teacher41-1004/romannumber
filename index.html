@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Match the Roman Numerals</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: 'Comic Sans MS', 'Trebuchet MS', Verdana, sans-serif;
+    background: linear-gradient(135deg, #fef6e4, #e0f7fa);
+    overflow: hidden;
+  }
+  .game-wrap {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    padding: 12px 20px;
+  }
+  h1 {
+    text-align: center;
+    margin: 0 0 4px 0;
+    color: #ff6f61;
+    font-size: 2.1em;
+    text-shadow: 2px 2px 0 #fff2c4;
+  }
+  .instructions {
+    text-align: center;
+    font-size: 1.05em;
+    color: #555;
+    margin: 0 0 10px 0;
+    font-weight: bold;
+  }
+  .main-area {
+    flex: 1;
+    display: flex;
+    gap: 20px;
+    min-height: 0;
+  }
+  .questions-panel {
+    width: 34%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+  .question-card {
+    background: #fff;
+    border: 3px solid #7dd3fc;
+    border-radius: 18px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 1.3em;
+    font-weight: bold;
+    color: #333;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s;
+    box-shadow: 0 3px 0 #bae6fd;
+    user-select: none;
+  }
+  .question-card:hover:not(.locked):not(.selected) {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #bae6fd;
+  }
+  .question-card.selected {
+    background: #fff7cc;
+    border-color: #fbbf24;
+    box-shadow: 0 3px 0 #f59e0b;
+  }
+  .question-card.locked {
+    background: #dcfce7;
+    border-color: #4ade80;
+    box-shadow: 0 3px 0 #22c55e;
+    cursor: default;
+  }
+  .answer-slot {
+    min-width: 60px;
+    text-align: center;
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-size: 0.9em;
+    background: #f1f5f9;
+    color: #94a3b8;
+  }
+  .question-card.locked .answer-slot {
+    background: #22c55e;
+    color: #fff;
+  }
+  .checkmark {
+    color: #16a34a;
+    font-size: 1.3em;
+    margin-left: 6px;
+  }
+  .answer-box-container {
+    width: 66%;
+    position: relative;
+    background: #fff;
+    border: 4px dashed #f472b6;
+    border-radius: 24px;
+    overflow: hidden;
+  }
+  .answer-card {
+    position: absolute;
+    background: #a78bfa;
+    color: #fff;
+    font-size: 1.5em;
+    font-weight: bold;
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+    transition: background 0.2s, transform 0.1s;
+    user-select: none;
+  }
+  .answer-card.wrong {
+    background: #f87171 !important;
+  }
+  .answer-card.used {
+    display: none;
+  }
+  .celebration {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.97);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    text-align: center;
+  }
+  .celebration.show { display: flex; }
+  .celebration h2 {
+    font-size: 3em;
+    color: #f97316;
+    margin: 0 0 10px 0;
+  }
+  .celebration p {
+    font-size: 1.8em;
+    color: #16a34a;
+    font-weight: bold;
+    margin: 0 0 20px 0;
+  }
+  .play-again-btn {
+    font-size: 1.3em;
+    padding: 12px 32px;
+    border: none;
+    border-radius: 40px;
+    background: #4ade80;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #16a34a;
+  }
+  .play-again-btn:active { transform: translateY(3px); box-shadow: none; }
+</style>
+</head>
+<body>
+<div class="game-wrap">
+  <h1>Match the Roman Numerals</h1>
+  <p class="instructions">Tap a question on the left, then tap the correct Roman numeral answer on the right!</p>
+  <div class="main-area">
+    <div class="questions-panel" id="questionsPanel"></div>
+    <div class="answer-box-container" id="answerBox">
+      <div class="celebration" id="celebration">
+        <h2>🎉 Great Job!</h2>
+        <p id="scoreText">6/6 Correct</p>
+        <button class="play-again-btn" onclick="resetGame()">Play Again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  { id: 0, text: "I + IV =", answer: "V" },
+  { id: 1, text: "V + V =", answer: "X" },
+  { id: 2, text: "III + I =", answer: "IV" },
+  { id: 3, text: "X + II =", answer: "XII" },
+  { id: 4, text: "IX − II =", answer: "VII" },
+  { id: 5, text: "IV − III =", answer: "I" }
+];
+
+const answerValues = ["VII", "X", "IV", "XII", "V", "I"];
+
+let selectedQuestionId = null;
+let lockedCount = 0;
+let cards = [];
+
+const questionsPanel = document.getElementById('questionsPanel');
+const answerBox = document.getElementById('answerBox');
+const celebration = document.getElementById('celebration');
+
+function buildQuestions() {
+  questionsPanel.innerHTML = '';
+  questions.forEach(q => {
+    const div = document.createElement('div');
+    div.className = 'question-card';
+    div.id = 'q' + q.id;
+    div.innerHTML = `<span>${q.text}</span><span class="answer-slot" id="slot${q.id}">?</span>`;
+    div.onclick = () => selectQuestion(q.id);
+    questionsPanel.appendChild(div);
+  });
+}
+
+function selectQuestion(id) {
+  const q = questions.find(x => x.id === id);
+  if (q.locked) return;
+  if (selectedQuestionId !== null) {
+    const prev = document.getElementById('q' + selectedQuestionId);
+    if (prev) prev.classList.remove('selected');
+  }
+  selectedQuestionId = id;
+  document.getElementById('q' + id).classList.add('selected');
+}
+
+function buildAnswerCards() {
+  cards = answerValues.map((val, i) => {
+    const w = answerBox.clientWidth;
+    const h = answerBox.clientHeight;
+    const size = 78;
+    return {
+      id: i,
+      value: val,
+      x: Math.random() * (w - size),
+      y: Math.random() * (h - size),
+      vx: (Math.random() > 0.5 ? 1 : -1) * (0.6 + Math.random() * 1.2),
+      vy: (Math.random() > 0.5 ? 1 : -1) * (0.6 + Math.random() * 1.2),
+      size: size,
+      used: false,
+      el: null,
+      frozen: false
+    };
+  });
+
+  cards.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'answer-card';
+    el.textContent = c.value;
+    el.style.left = c.x + 'px';
+    el.style.top = c.y + 'px';
+    el.onclick = () => handleAnswerClick(c);
+    answerBox.appendChild(el);
+    c.el = el;
+  });
+}
+
+function handleAnswerClick(card) {
+  if (card.used || card.frozen) return;
+  if (selectedQuestionId === null) return;
+
+  const q = questions.find(x => x.id === selectedQuestionId);
+  if (q.locked) return;
+
+  card.frozen = true;
+
+  if (card.value === q.answer) {
+    card.used = true;
+    q.locked = true;
+    lockedCount++;
+
+    const qEl = document.getElementById('q' + q.id);
+    qEl.classList.remove('selected');
+    qEl.classList.add('locked');
+    const slot = document.getElementById('slot' + q.id);
+    slot.textContent = card.value + ' ✓';
+
+    card.el.classList.add('used');
+    selectedQuestionId = null;
+
+    if (lockedCount === questions.length) {
+      setTimeout(showCelebration, 400);
+    }
+  } else {
+    card.el.classList.add('wrong');
+    setTimeout(() => {
+      card.el.classList.remove('wrong');
+      card.frozen = false;
+    }, 500);
+  }
+}
+
+function showCelebration() {
+  document.getElementById('scoreText').textContent = lockedCount + '/6 Correct';
+  celebration.classList.add('show');
+}
+
+function animate() {
+  const w = answerBox.clientWidth;
+  const h = answerBox.clientHeight;
+  cards.forEach(c => {
+    if (c.used || c.frozen) return;
+    c.x += c.vx;
+    c.y += c.vy;
+    if (c.x <= 0) { c.x = 0; c.vx *= -1; }
+    if (c.x + c.size >= w) { c.x = w - c.size; c.vx *= -1; }
+    if (c.y <= 0) { c.y = 0; c.vy *= -1; }
+    if (c.y + c.size >= h) { c.y = h - c.size; c.vy *= -1; }
+    c.el.style.left = c.x + 'px';
+    c.el.style.top = c.y + 'px';
+  });
+  requestAnimationFrame(animate);
+}
+
+function resetGame() {
+  questions.forEach(q => { q.locked = false; });
+  lockedCount = 0;
+  selectedQuestionId = null;
+  celebration.classList.remove('show');
+  Array.from(answerBox.querySelectorAll('.answer-card')).forEach(el => el.remove());
+  buildQuestions();
+  buildAnswerCards();
+}
+
+buildQuestions();
+buildAnswerCards();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
